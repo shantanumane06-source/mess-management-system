@@ -9,8 +9,7 @@ export function AuthProvider({ children }) {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const login = async (username, password) => {
-    const { data } = await api.post('/auth/login', { username, password });
+  const persistSession = (data) => {
     localStorage.setItem('mess_token', data.token);
     const userObj = {
       userId: data.userId,
@@ -21,6 +20,16 @@ export function AuthProvider({ children }) {
     localStorage.setItem('mess_user', JSON.stringify(userObj));
     setUser(userObj);
     return userObj;
+  };
+
+  const login = async (username, password) => {
+    const { data } = await api.post('/auth/login', { username, password });
+    return persistSession(data);
+  };
+
+  const register = async ({ fullName, username, email, password }) => {
+    const { data } = await api.post('/auth/register', { fullName, username, email, password });
+    return persistSession(data);
   };
 
   const logout = async () => {
@@ -35,7 +44,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, login, register, logout, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

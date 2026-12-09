@@ -5,9 +5,9 @@ spring:
   application:
     name: smart-mess-management-system
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:messDb}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
+    url: jdbc:mysql://localhost:3306/messDb?createDatabaseIfNotExist=true
+    username: root
+    password: Shantanu@1234
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:

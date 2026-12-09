@@ -4,8 +4,10 @@ import com.smartmess.dto.auth.AuthResponse;
 import com.smartmess.dto.auth.ChangePasswordRequest;
 import com.smartmess.dto.auth.CreateUserRequest;
 import com.smartmess.dto.auth.LoginRequest;
+import com.smartmess.dto.auth.RegisterRequest;
 import com.smartmess.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -32,6 +34,11 @@ public class AuthController {
     @PostMapping("/auth/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/auth/register")
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
     @PostMapping("/auth/logout")

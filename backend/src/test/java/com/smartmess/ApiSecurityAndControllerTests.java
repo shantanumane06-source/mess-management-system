@@ -95,5 +95,20 @@ class ApiSecurityAndControllerTests {
             .andExpect(status().isOk());
         mockMvc.perform(get("/api/settings").header("Authorization", "Bearer " + staffToken))
             .andExpect(status().isForbidden());
+
+        // Public self-registration creates a STAFF account and returns a valid JWT
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"New Member\",\"username\":\"newuser\",\"email\":\"new@mess.in\",\"password\":\"secret123\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.username").value("newuser"))
+            .andExpect(jsonPath("$.role").value("STAFF"))
+            .andExpect(jsonPath("$.token").isNotEmpty());
+
+        // Duplicate username on registration returns 409 Conflict
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Dup Member\",\"username\":\"newuser\",\"password\":\"secret123\"}"))
+            .andExpect(status().isConflict());
     }
 }

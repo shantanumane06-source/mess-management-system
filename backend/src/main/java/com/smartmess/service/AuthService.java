@@ -5,7 +5,9 @@ import com.smartmess.dto.auth.AuthResponse;
 import com.smartmess.dto.auth.ChangePasswordRequest;
 import com.smartmess.dto.auth.CreateUserRequest;
 import com.smartmess.dto.auth.LoginRequest;
+import com.smartmess.dto.auth.RegisterRequest;
 import com.smartmess.entity.User;
+import com.smartmess.entity.enums.Role;
 import com.smartmess.exception.BusinessRuleException;
 import com.smartmess.exception.DuplicateResourceException;
 import com.smartmess.exception.ResourceNotFoundException;
@@ -46,6 +48,34 @@ public class AuthService {
         String token = jwtTokenProvider.generateToken(authentication);
         User user = userRepository.findByUsername(request.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return new AuthResponse(token, user.getId(), user.getUsername(), user.getFullName(), user.getRole().name());
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String username = request.getUsername().trim();
+        if (userRepository.existsByUsername(username)) {
+            throw new DuplicateResourceException("Username already exists: " + username);
+        }
+        String email = request.getEmail() != null && !request.getEmail().isBlank() ? request.getEmail().trim() : null;
+        if (email != null && userRepository.existsByEmail(email)) {
+            throw new DuplicateResourceException("Email already exists: " + email);
+        }
+
+        User user = new User();
+        user.setUsername(username);
+        user.setFullName(request.getFullName().trim());
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        // First user ever created becomes OWNER; subsequent self-registrations default to STAFF
+        user.setRole(userRepository.count() == 0 ? Role.OWNER : Role.STAFF);
+        user.setActive(true);
+        userRepository.save(user);
+
+        Authentication authentication = authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(username, request.getPassword())
+        );
+        String token = jwtTokenProvider.generateToken(authentication);
         return new AuthResponse(token, user.getId(), user.getUsername(), user.getFullName(), user.getRole().name());
     }
 

@@ -1,13 +1,37 @@
-import React, { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Close mobile drawer automatically on route change
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  // Lock background scroll & support Escape key when mobile drawer is open
+  useEffect(() => {
+    if (!sidebarOpen) {
+      document.body.style.overflow = '';
+      return;
+    }
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sidebarOpen]);
+
   const handleLogout = async () => {
+    setSidebarOpen(false);
     await logout();
     navigate('/login');
   };
@@ -27,10 +51,17 @@ export default function Layout() {
   return (
     <div className="app-shell">
       {sidebarOpen && (
-        <div className="sidebar-backdrop d-lg-none" onClick={() => setSidebarOpen(false)} />
+        <div
+          className="sidebar-backdrop d-lg-none"
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+        />
       )}
 
-      <aside className={`sidebar p-3 ${sidebarOpen ? 'open' : ''}`}>
+      <aside
+        className={`sidebar p-3 ${sidebarOpen ? 'open' : ''}`}
+        aria-label="Main navigation"
+      >
         <div className="d-flex align-items-center justify-content-between mb-4 px-2 pt-1">
           <div className="d-flex align-items-center gap-2">
             <div className="bg-primary rounded-3 p-2 text-white">
@@ -42,7 +73,9 @@ export default function Layout() {
             </div>
           </div>
           <button
+            type="button"
             className="btn btn-sm btn-outline-light d-lg-none"
+            aria-label="Close navigation menu"
             onClick={() => setSidebarOpen(false)}
           >
             <i className="bi bi-x-lg"></i>
@@ -70,6 +103,7 @@ export default function Layout() {
             <span className="badge bg-primary bg-opacity-25 text-info">{user?.role}</span>
           </div>
           <button
+            type="button"
             onClick={handleLogout}
             className="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2 btn-sm"
           >
@@ -80,26 +114,31 @@ export default function Layout() {
       </aside>
 
       <div className="main-content">
-        <header className="bg-white border-bottom px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between sticky-top">
-          <div className="d-flex align-items-center gap-2">
+        <header className="bg-white border-bottom px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-2 sticky-top">
+          <div className="d-flex align-items-center gap-2 min-w-0">
             <button
+              type="button"
               className="btn btn-outline-secondary btn-sm d-lg-none"
-              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen((prev) => !prev)}
             >
               <i className="bi bi-list fs-5"></i>
             </button>
-            <span className="fw-semibold text-secondary small d-none d-sm-inline">
-              Smart Mess Management System
+            <span className="fw-semibold text-secondary small text-truncate">
+              <span className="d-none d-sm-inline">Smart Mess Management System</span>
+              <span className="d-sm-none">Smart Mess</span>
             </span>
           </div>
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-3 flex-shrink-0">
             <span className="small text-muted d-none d-md-inline">
               <i className="bi bi-calendar3 me-1"></i>
               {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
-            <NavLink to="/attendance" className="btn btn-sm btn-primary">
+            <NavLink to="/attendance" className="btn btn-sm btn-primary text-nowrap">
               <i className="bi bi-check2-square me-1"></i>
-              Mark Today's Attendance
+              <span className="d-none d-sm-inline">Mark Today's Attendance</span>
+              <span className="d-sm-none">Attendance</span>
             </NavLink>
           </div>
         </header>
